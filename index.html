@@ -671,6 +671,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (() => {
   gsap.registerPlugin(ScrollTrigger);
@@ -1166,7 +1167,7 @@
     scene.add(pivot);
 
     // bisagra del soporte: el cabezal gira alrededor de este punto al inclinarse
-    const HINGE = new THREE.Vector3(0, -0.35, -0.49);
+    const HINGE = new THREE.Vector3(0, -0.86, -0.46);
     head.position.copy(HINGE);
     headInner.position.copy(HINGE).multiplyScalar(-1);
 
@@ -1280,6 +1281,7 @@
     back.add(bulge);
     back.add(strip([-1.3, 0.2], [0, -0.45], -0.466, 0.035, mats.accent));
     back.add(strip([0, -0.45], [1.3, 0.2], -0.466, 0.035, mats.accent));
+    const vesa = [];
     [[-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]].forEach(([x, y]) => {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 10, 24), mats.metal);
       ring.position.set(x, -0.35 + y, -0.462);
@@ -1288,8 +1290,10 @@
       hole.rotation.y = Math.PI;
       hole.position.set(x, -0.35 + y, -0.463);
       back.add(hole);
+      vesa.push(ring, hole);
     });
-    anchors.push(anchor(back, 'vesa', 0.5, 0.15, -0.47));
+    const vesaAnchor = anchor(back, 'vesa', 0.5, 0.15, -0.47);
+    anchors.push(vesaAnchor);
     anchors.push(anchor(headInner, 'tilt', 0, H / 2 + 0.07, -0.05));
 
     // soporte: placa de anclaje, cuello y base
@@ -1306,7 +1310,33 @@
     stand.add(base);
     stand.add(box(1.1, 0.012, 0.03, mats.accent, 0, -2.515, 0.27));
 
-    model.position.y = 0.53; // centra el conjunto (de -2.62 a 1.57)
+    model.position.y = 0.6; // centra el conjunto (de -2.75 a 1.57)
+
+    // Exterior modelado en Blender (tools/blender/monitor_24g42e.py) a partir de fotos del 24G42E:
+    // marco, carcasa facetada con el aro rojo, soporte y base. Si no carga, se queda el procedural.
+    if (THREE.GLTFLoader) {
+      const extra = {
+        logo: new THREE.MeshStandardMaterial({ color: 0xc4c6cc, roughness: 0.35, metalness: 0.3 }),
+        led: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        label: new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.15, metalness: 0.2 })
+      };
+      const MATS_GLB = {
+        Plastico: mats.back, Bisel: mats.body, Acento: mats.accent, Logo: extra.logo, Hueco: mats.hole,
+        Metal: mats.metal, Soporte: mats.stand, LED: extra.led, Etiqueta: extra.label
+      };
+      new THREE.GLTFLoader().load('models/monitor.glb', gltf => {
+        const ocultar = g => g.traverse(o => { if (o.isMesh && !vesa.includes(o)) o.visible = false; });
+        [parts.frame, parts.back, stand].forEach(ocultar);
+        gltf.scene.traverse(o => { if (o.isMesh) o.material = MATS_GLB[o.material.name] || mats.back; });
+        [['Marco', parts.frame], ['Carcasa', parts.back], ['Cuello', stand], ['Base', stand]].forEach(([nombre, grupo]) => {
+          const nodo = gltf.scene.getObjectByName(nombre);
+          if (nodo) grupo.add(nodo);
+        });
+        // los taladros VESA pasan al centro del aro rojo
+        vesa.forEach(m => { m.position.x += 0.03; m.position.y += 0.47; m.position.z -= 0.005; });
+        vesaAnchor.position.set(0.53, 0.62, -0.47);
+      }, undefined, err => console.warn('Modelo de Blender no disponible; se usa el procedural.', err));
+    }
 
     // luces
     scene.add(new THREE.HemisphereLight(0xffffff, 0x220008, 0.55));
@@ -1322,7 +1352,7 @@
     rimR.position.set(5, 2.5, -3);
     scene.add(rimL, rimR);
 
-    const BOX = { w: 5.5, h: 4.2 };
+    const BOX = { w: 5.5, h: 4.35 };
     const view = { dist: 10, height: 1 };
     function fit() {
       const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
