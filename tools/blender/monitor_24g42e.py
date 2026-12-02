@@ -208,38 +208,40 @@ caja("LED", 2.42, -H / 2 - 0.205, 0.045, 0.03, 0.012, 0.012, "LED", "Marco")
 # Placa fina del tamaño del marco + volumen facetado en forma de gema, una meseta superior
 # con el aro rojo y el logo, y una franja inferior con la etiqueta y la toma del soporte.
 
-prisma("Placa", EXT, -0.05, -0.13, "Plastico", "Carcasa", bisel=0.01)
+# el canto se estrecha hacia atrás, como en el perfil real (50,6 mm de grosor total sin soporte)
+PLACA_ATRAS = rrect(W + 0.02, H + 0.15, 0.05, 0, -0.065)
+loft("Placa", EXT, -0.05, PLACA_ATRAS, -0.13, "Plastico", "Carcasa", bisel=0.012)
 
 def poly_px(pts):
     return [trasera(px, py) for px, py in pts]
 
 BASE_GEMA = poly_px([(95, 150), (700, 150), (765, 300), (740, 525), (55, 525), (30, 300)])
 TOPE_GEMA = poly_px([(135, 175), (660, 175), (712, 300), (690, 508), (105, 508), (83, 300)])
-loft("Gema", BASE_GEMA, -0.13, TOPE_GEMA, -0.36, "Plastico", "Carcasa", bisel=0.006)
+loft("Gema", BASE_GEMA, -0.13, TOPE_GEMA, -0.34, "Plastico", "Carcasa", bisel=0.014)
 
 MESETA_A = poly_px([(150, 182), (645, 182), (692, 300), (678, 398), (118, 398), (103, 300)])
 MESETA_B = poly_px([(190, 202), (606, 202), (650, 300), (640, 388), (156, 388), (144, 300)])
-loft("Meseta", MESETA_A, -0.36, MESETA_B, -0.46, "Plastico", "Carcasa", bisel=0.006)
+loft("Meseta", MESETA_A, -0.34, MESETA_B, -0.43, "Plastico", "Carcasa", bisel=0.012)
 
 ANILLO_C = trasera(393, 290)
-disco("AroRojo", ANILLO_C[0], ANILLO_C[1], -0.458, -0.468, 0.86, 0.81, "Acento", "Carcasa")
+disco("AroRojo", ANILLO_C[0], ANILLO_C[1], -0.428, -0.438, 0.86, 0.81, "Acento", "Carcasa")
 # zona VESA dentro del aro, un pelo más hundida
-disco("ZonaVesa", ANILLO_C[0], ANILLO_C[1], -0.455, -0.462, 0.80, 0, "Plastico", "Carcasa")
+disco("ZonaVesa", ANILLO_C[0], ANILLO_C[1], -0.425, -0.432, 0.80, 0, "Plastico", "Carcasa")
 
 lx, ly = trasera(580, 292)
-texto("LogoAOC", "AOC", 0.2, lx, ly, -0.463, "Logo", "Carcasa", detras=True, grosor=0.004, cursiva=0.18)
+texto("LogoAOC", "AOC", 0.2, lx, ly, -0.433, "Logo", "Carcasa", detras=True, grosor=0.004, cursiva=0.18)
 gx, gy = trasera(580, 318)
-texto("LogoGaming", "GAMING", 0.075, gx, gy, -0.463, "Logo", "Carcasa", detras=True, grosor=0.003, espaciado=1.35)
+texto("LogoGaming", "GAMING", 0.075, gx, gy, -0.433, "Logo", "Carcasa", detras=True, grosor=0.003, espaciado=1.35)
 
 # franja inferior: etiqueta brillante, toma del soporte y ranura Kensington
 ex0, ey0 = trasera(635, 452)
 ex1, ey1 = trasera(462, 520)
-caja("Etiqueta", (ex0 + ex1) / 2, (ey0 + ey1) / 2, -0.362, abs(ex1 - ex0), abs(ey1 - ey0), 0.006, "Etiqueta", "Carcasa")
+caja("Etiqueta", (ex0 + ex1) / 2, (ey0 + ey1) / 2, -0.342, abs(ex1 - ex0), abs(ey1 - ey0), 0.006, "Etiqueta", "Carcasa")
 tx0, ty0 = trasera(445, 425)
 tx1, ty1 = trasera(350, 505)
-caja("TomaSoporte", (tx0 + tx1) / 2, (ty0 + ty1) / 2, -0.358, abs(tx1 - tx0), abs(ty1 - ty0), 0.01, "Hueco", "Carcasa")
+caja("TomaSoporte", (tx0 + tx1) / 2, (ty0 + ty1) / 2, -0.338, abs(tx1 - tx0), abs(ty1 - ty0), 0.01, "Hueco", "Carcasa")
 kx, ky = trasera(700, 470)
-caja("Kensington", kx, ky, -0.36, 0.05, 0.09, 0.012, "Hueco", "Carcasa")
+caja("Kensington", kx, ky, -0.34, 0.05, 0.09, 0.012, "Hueco", "Carcasa")
 
 # conectores en la cara inferior: hueco oscuro con HDMI, DisplayPort y jack mirando abajo
 PY_BAJO = trasera(0, 523)[1]
@@ -252,9 +254,15 @@ caja("PuertoJack", 0.7, PY_BAJO - 0.012, -0.27, 0.06, 0.015, 0.06, "Metal", "Car
 # ---------------------------------------------------------------- soporte
 # Columna rectangular algo más ancha abajo y base hexagonal alargada con el canto biselado.
 
-NZ = -0.46
-cuello_arriba = [(-0.21, NZ - 0.1), (0.21, NZ - 0.1), (0.21, NZ + 0.1), (-0.21, NZ + 0.1)]
-cuello_abajo = [(-0.25, NZ - 0.12), (0.25, NZ - 0.12), (0.25, NZ + 0.12), (-0.25, NZ + 0.12)]
+NZ = -0.49
+def chaflan(ax, az, c):
+    """Rectángulo de semilados ax, az con las esquinas achaflanadas c (8 vértices)."""
+    return [(-ax + c, NZ - az), (ax - c, NZ - az), (ax, NZ - az + c), (ax, NZ + az - c),
+            (ax - c, NZ + az), (-ax + c, NZ + az), (-ax, NZ + az - c), (-ax, NZ - az + c)]
+
+
+cuello_arriba = chaflan(0.2, 0.09, 0.035)
+cuello_abajo = chaflan(0.25, 0.12, 0.045)
 
 
 def loft_vertical(nombre, poly_a, ya, poly_b, yb, mat, padre, bisel=0.0):
@@ -268,11 +276,23 @@ def loft_vertical(nombre, poly_a, ya, poly_b, yb, mat, padre, bisel=0.0):
     return objeto(nombre, bm, mat, padre, bisel)
 
 
-loft_vertical("Cuello", cuello_arriba, -0.86, cuello_abajo, -2.63, "Soporte", "Cuello", bisel=0.01)
+loft_vertical("Cuello", cuello_arriba, -0.9, cuello_abajo, -2.6, "Soporte", "Cuello", bisel=0.01)
+# placa de anclaje atornillada a la franja inferior y eje de inclinación
+prisma("Anclaje", rrect(0.62, 0.42, 0.06, 0, -0.95), -0.338, -0.39, "Soporte", "Cuello", bisel=0.008)
+bm = bmesh.new()
+bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.055, radius2=0.055, depth=0.46)
+bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=__import__("mathutils").Matrix.Rotation(math.radians(90), 3, "Y"))
+bmesh.ops.translate(bm, verts=bm.verts, vec=B(0, -0.92, -0.42))
+objeto("Bisagra", bm, "Soporte", "Cuello")
 
-BASE_INF = [(-1.32, 0.42), (1.32, 0.42), (1.58, -0.18), (1.02, -0.9), (-1.02, -0.9), (-1.58, -0.18)]
-BASE_SUP = [(x * 0.94, -0.24 + (z + 0.24) * 0.92) for x, z in BASE_INF]
-loft_vertical("Base", BASE_INF, -2.75, BASE_SUP, -2.62, "Soporte", "Base", bisel=0.012)
+# base de 193,9 mm de fondo según la ficha: de z = +0,50 a z = -1,44
+BASE_INF = [(-1.36, 0.5), (1.36, 0.5), (1.62, -0.32), (1.06, -1.44), (-1.06, -1.44), (-1.62, -0.32)]
+BASE_SUP = [(x * 0.93, -0.47 + (z + 0.47) * 0.9) for x, z in BASE_INF]
+loft_vertical("Base", BASE_INF, -2.685, BASE_SUP, -2.6, "Soporte", "Base", bisel=0.014)
+# tacos de goma bajo la base
+for fx, fz in ((-1.2, 0.35), (1.2, 0.35), (-0.9, -1.25), (0.9, -1.25)):
+    disco_h = [(fx + 0.07 * math.cos(2 * math.pi * i / 16), fz + 0.07 * math.sin(2 * math.pi * i / 16)) for i in range(16)]
+    loft_vertical(f"Taco{fx}{fz}", disco_h, -2.69, disco_h, -2.684, "Hueco", "Base")
 
 
 # ---------------------------------------------------------------- exportar

@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- seguridad: solo se cargan recursos propios y de los CDN usados; el referer no sale con la ruta completa -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Expositor Monitor AOC · 24G42E</title>
 <meta name="description" content="AOC 24G42E: monitor gaming de 23,8 pulgadas, Fast IPS Full HD a 180 Hz con Adaptive Sync y HDR10.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,6 +17,8 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- el modelo del monitor se pide ya, en paralelo con las librerías -->
+<link rel="preload" href="models/monitor.glb" as="fetch" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -668,10 +673,11 @@
     <a href="https://aoc.com/es/gaming/monitors/24g42e" target="_blank" rel="noopener">Ver la ficha oficial ↗</a></p>
 </dialog>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<!-- librerías con versión fija e integridad (SRI): si el CDN sirve otro archivo, no se ejecuta -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" integrity="sha384-d+vyQ0dYcymoP8ndq2hW7FGC50nqGdXUEgoOUGxbbkAJwZqL7h+jKN0GGgn9hFDS" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" integrity="sha384-poC0r6usQOX2Ayt/VGA+t81H6V3iN9L+Irz9iO8o+s0X20tLpzc9DOOtnKxhaQSE" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" integrity="sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E" crossorigin="anonymous"></script>
 <script>
 (() => {
   gsap.registerPlugin(ScrollTrigger);
@@ -1135,7 +1141,8 @@
     } catch (err) {
       return null;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    // en pantallas táctiles (móvil) se limita a 1,5 para no disparar el coste de GPU
+    renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
@@ -1167,7 +1174,7 @@
     scene.add(pivot);
 
     // bisagra del soporte: el cabezal gira alrededor de este punto al inclinarse
-    const HINGE = new THREE.Vector3(0, -0.86, -0.46);
+    const HINGE = new THREE.Vector3(0, -0.92, -0.42);
     head.position.copy(HINGE);
     headInner.position.copy(HINGE).multiplyScalar(-1);
 
@@ -1197,7 +1204,7 @@
     panel.add(box(W, H, 0.025, mats.body, 0, 0, 0.035));
     const screenTex = new THREE.CanvasTexture(screenCanvas);
     screenTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.07, H - 0.07), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
     screen.position.z = 0.0485;
     panel.add(screen);
     const sheenTex = canvasTexture(512, 256, (x, w, h) => {
@@ -1310,7 +1317,7 @@
     stand.add(base);
     stand.add(box(1.1, 0.012, 0.03, mats.accent, 0, -2.515, 0.27));
 
-    model.position.y = 0.6; // centra el conjunto (de -2.75 a 1.57)
+    model.position.y = 0.56; // centra el conjunto (de -2.69 a 1.57, 424,3 mm de alto)
 
     // Exterior modelado en Blender (tools/blender/monitor_24g42e.py) a partir de fotos del 24G42E:
     // marco, carcasa facetada con el aro rojo, soporte y base. Si no carga, se queda el procedural.
@@ -1333,8 +1340,8 @@
           if (nodo) grupo.add(nodo);
         });
         // los taladros VESA pasan al centro del aro rojo
-        vesa.forEach(m => { m.position.x += 0.03; m.position.y += 0.47; m.position.z -= 0.005; });
-        vesaAnchor.position.set(0.53, 0.62, -0.47);
+        vesa.forEach(m => { m.position.x += 0.03; m.position.y += 0.47; m.position.z += 0.026; });
+        vesaAnchor.position.set(0.53, 0.62, -0.44);
       }, undefined, err => console.warn('Modelo de Blender no disponible; se usa el procedural.', err));
     }
 
@@ -1352,7 +1359,7 @@
     rimR.position.set(5, 2.5, -3);
     scene.add(rimL, rimR);
 
-    const BOX = { w: 5.5, h: 4.35 };
+    const BOX = { w: 5.5, h: 4.3 };
     const view = { dist: 10, height: 1 };
     function fit() {
       const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
@@ -1423,7 +1430,8 @@
   Object.entries(TAGS).forEach(([key, [label, , rise]]) => {
     const el = document.createElement('div');
     el.className = 'tag';
-    el.innerHTML = `<span>${label}</span>`;
+    // nodo creado a mano en vez de innerHTML
+    el.appendChild(document.createElement('span')).textContent = label;
     if (rise) el.style.setProperty('--rise', `${rise}px`);
     tagLayer.appendChild(el);
     tagEls[key] = el;
